@@ -5,15 +5,25 @@ const form = document.getElementById("add-todo");
 const titleField = document.getElementById("todo-title");
 const addButton = form.querySelector("button");
 const statusMessage = document.getElementById("status");
+const incompleteCount = document.getElementById("incomplete-count");
 const empty = document.getElementById("empty");
 const list = document.getElementById("todos");
 const rowTemplate = document.getElementById("todo-row");
+const savedTodos = new Map();
 
 class TodoValidationError extends Error {}
 
 function report(message, isError = false) {
   statusMessage.textContent = message;
   statusMessage.classList.toggle("error", isError);
+}
+
+function renderIncompleteCount() {
+  let count = 0;
+  for (const todo of savedTodos.values()) {
+    if (!todo.completed) count += 1;
+  }
+  incompleteCount.textContent = `Incomplete todos: ${count}`;
 }
 
 async function request(path, method = "GET", data) {
@@ -58,6 +68,7 @@ function appendTodo(todo) {
       const updated = await request(path, "PATCH", { completed: !todo.completed });
       todo.completed = updated.completed;
       checkbox.checked = todo.completed;
+      renderIncompleteCount();
       report(todo.completed ? "Todo completed." : "Todo marked incomplete.");
     } catch {
       report("Could not change completion. Try again.", true);
@@ -76,6 +87,8 @@ function appendTodo(todo) {
         (neighbor?.querySelector("input") || titleField).focus();
       }
       row.remove();
+      savedTodos.delete(todo.id);
+      renderIncompleteCount();
       empty.hidden = list.childElementCount > 0;
       report("Todo deleted.");
     } catch {
@@ -86,6 +99,7 @@ function appendTodo(todo) {
   });
 
   list.append(row);
+  savedTodos.set(todo.id, todo);
   empty.hidden = true;
 }
 
@@ -102,6 +116,7 @@ form.addEventListener("submit", async (event) => {
   titleField.readOnly = true;
   try {
     appendTodo(await request(todosPath, "POST", { title }));
+    renderIncompleteCount();
     titleField.value = "";
     report("Todo added.");
   } catch (error) {
@@ -122,6 +137,8 @@ async function loadTodos() {
   try {
     const { todos } = await request(todosPath);
     todos.forEach(appendTodo);
+    renderIncompleteCount();
+    incompleteCount.hidden = false;
     empty.hidden = todos.length > 0;
     report("");
     addButton.setAttribute("aria-disabled", "false");
