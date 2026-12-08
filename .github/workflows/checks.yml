@@ -1,0 +1,21 @@
+name: Checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile Python
+        run: python3 -m compileall -q app.py tests
+      - name: Run unit and HTTP tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Check CLI startup and health
+        run: python3 tests/smoke.py

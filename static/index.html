@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Factory Todo</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Factory Todo</h1>
+    <form id="add-todo" novalidate>
+      <label for="todo-title">Todo title</label>
+      <div class="add-controls">
+        <input id="todo-title" name="title" type="text" required>
+        <button type="submit" aria-disabled="true">Add todo</button>
+      </div>
+    </form>
+    <p id="status" role="status">Loading todos…</p>
+    <p id="empty" hidden>No todos yet.</p>
+    <ul id="todos" role="list" aria-label="Todos"></ul>
+    <noscript>Enable JavaScript to manage your todos.</noscript>
+  </main>
+  <template id="todo-row">
+    <li>
+      <label class="todo-label">
+        <input type="checkbox">
+        <span class="todo-title"></span>
+      </label>
+      <button type="button" class="delete">Delete</button>
+    </li>
+  </template>
+</body>
+</html>

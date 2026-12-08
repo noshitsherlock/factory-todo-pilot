@@ -1,0 +1,128 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #26382e;
+  background: #f6f7f3;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 32px 16px;
+}
+
+main {
+  max-width: 720px;
+  margin: 8vh auto;
+  padding: 32px;
+  background: #fff;
+  border: 1px solid #d6ddd5;
+  border-radius: 12px;
+}
+
+h1 {
+  margin: 0 0 24px;
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+form > label { font-weight: 600; }
+
+.add-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+input, button { font: inherit; }
+
+#todo-title {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #77877b;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #275d43;
+  border-radius: 6px;
+  color: #fff;
+  background: #275d43;
+  cursor: pointer;
+}
+
+button[aria-disabled="true"] { cursor: wait; }
+
+button.delete {
+  color: #26382e;
+  background: #fff;
+  border-color: #77877b;
+}
+
+:focus-visible {
+  outline: 2px solid #275d43;
+  outline-offset: 3px;
+}
+
+#status {
+  color: #43674f;
+  line-height: 1.5;
+  min-height: 1.5em;
+  margin-block: 12px;
+}
+
+#status.error { color: #932c24; }
+
+#todos {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#todos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid #d6ddd5;
+}
+
+.todo-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 0;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.todo-label input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: #275d43;
+}
+
+.todo-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.todo-label input:checked + .todo-title { text-decoration: line-through; }
+
+@media (max-width: 500px) {
+  main {
+    margin: 0 auto;
+    padding: 20px;
+  }
+}
