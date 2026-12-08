@@ -44,10 +44,18 @@ class TodoStore:
             ]
 
     def add(self, title: str):
-        if not title.strip():
+        trimmed_title = title.strip()
+        if not trimmed_title:
             raise ValueError("Enter a todo title.")
         title.encode("utf-8")
+        title_key = trimmed_title.casefold()
         with self.connect() as db:
+            # Serialize the duplicate check and insert with other writers.
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute("SELECT title FROM todos WHERE completed = 0")
+            for (saved_title,) in rows:
+                if saved_title.strip().casefold() == title_key:
+                    raise ValueError("An incomplete todo already has that title.")
             row = db.execute("INSERT INTO todos (title) VALUES (?)", (title,))
             return {"id": row.lastrowid, "title": title, "completed": False}
 

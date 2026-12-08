@@ -30,6 +30,39 @@ class TodoStoreTests(unittest.TestCase):
                     self.store.add(title)
         self.assertEqual(self.store.list(), [])
 
+    def test_duplicate_comparison_casefolds_unicode_and_only_trims_outer_whitespace(self):
+        first = self.store.add("Straße")
+        with self.assertRaisesRegex(ValueError, "An incomplete todo already has that title"):
+            self.store.add("\u2003STRASSE\u00a0")
+        self.assertEqual(self.store.list(), [first])
+
+        spaced_title = "\u2003STRAS SE\u00a0"
+        second = self.store.add(spaced_title)
+        self.assertEqual(second["title"], spaced_title)
+        self.assertEqual(self.store.list(), [first, second])
+
+    def test_preexisting_matches_block_add_until_all_are_completed(self):
+        # Seed rows directly to represent duplicates accepted before this rule.
+        titles = [" Pilot active title ", "PILOT ACTIVE TITLE"]
+        with self.store.connect() as db:
+            db.executemany("INSERT INTO todos (title) VALUES (?)", [(title,) for title in titles])
+
+        reopened = TodoStore(self.path)
+        draft = "  pILOT ACTIVE TITLE  "
+        original_rows = reopened.list()
+        for todo in original_rows:
+            with self.assertRaisesRegex(ValueError, "An incomplete todo already has that title"):
+                reopened.add(draft)
+            self.assertTrue(reopened.set_completed(todo["id"], True))
+
+        added = reopened.add(draft)
+        self.assertEqual(added["title"], draft)
+        completed_rows = [{**todo, "completed": True} for todo in original_rows]
+        self.assertEqual(reopened.list(), [*completed_rows, added])
+
+        self.assertTrue(reopened.set_completed(original_rows[0]["id"], False))
+        self.assertEqual(reopened.list()[0], original_rows[0])
+
     def test_failed_write_rolls_back(self):
         todo = self.store.add("Keep this")
         with self.assertRaises(sqlite3.OperationalError):

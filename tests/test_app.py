@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection, RemoteDisconnected
 import json
 import os
@@ -104,6 +105,44 @@ class StarterHTTPTests(unittest.TestCase):
         self.request_json("PATCH", second_path, 404, {"completed": True})
         self.assertEqual(self.request_json("GET", TODOS_PATH, 200)["todos"],
                          [{**first, "completed": True}])
+
+    def test_duplicate_post_preserves_rows_and_title_can_be_reused_after_completion(self):
+        first = self.add_todo("Pilot active title")
+        second = self.add_todo("Another todo")
+        draft = "  pILOT ACTIVE TITLE  "
+        error = self.request_json("POST", TODOS_PATH, 400, {"title": draft})
+        self.assertEqual(error, {"error": "An incomplete todo already has that title."})
+        self.assertEqual(self.request_json("GET", TODOS_PATH, 200), {"todos": [first, second]})
+
+        self.request_json("PATCH", f"{TODOS_PATH}/{first['id']}", 200, {"completed": True})
+        added = self.add_todo(draft)
+        self.assertEqual(added["title"], draft)
+        self.assertFalse(added["completed"])
+        self.assertEqual(self.request_json("GET", TODOS_PATH, 200), {
+            "todos": [{**first, "completed": True}, second, added],
+        })
+
+    def test_overlapping_duplicate_posts_save_one_row(self):
+        store = self.server.todo_store
+        add = store.add
+        both_requests = threading.Barrier(2, timeout=2)
+
+        def add_together(title):
+            both_requests.wait()
+            return add(title)
+
+        titles = ("Straße", "\u2003STRASSE\u00a0")
+        with patch.object(store, "add", side_effect=add_together):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                requests = [pool.submit(self.request, "POST", TODOS_PATH, {"title": title})
+                            for title in titles]
+                responses = [request.result() for request in requests]
+
+        self.assertEqual(sorted(status for status, _ in responses), [201, 400])
+        by_status = {status: json.loads(body) for status, body in responses}
+        self.assertEqual(by_status[400], {"error": "An incomplete todo already has that title."})
+        self.assertIn(by_status[201]["title"], titles)
+        self.assertEqual(self.request_json("GET", TODOS_PATH, 200), {"todos": [by_status[201]]})
 
     def test_invalid_requests_leave_todos_unchanged(self):
         todo = self.add_todo("Keep this")
