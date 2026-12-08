@@ -59,6 +59,13 @@ class StarterHTTPTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn(b"<html", body.lower())
 
+    def test_home_serves_hidden_incomplete_count_above_list(self):
+        status, body = self.get("/")
+        self.assertEqual(status, 200)
+        counter = b'<p id="incomplete-count" hidden></p>'
+        self.assertIn(counter, body)
+        self.assertLess(body.index(counter), body.index(b'<ul id="todos"'))
+
     def test_health_names_this_project(self):
         with patch.dict(os.environ):
             os.environ.pop("DELIVERY_SMOKE_TOKEN", None)
